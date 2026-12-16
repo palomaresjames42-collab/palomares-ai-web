@@ -46,6 +46,17 @@
     </main>
   </div>
 </div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(error => {
+      const label = document.getElementById('networkLabel');
+      if (label) label.textContent = 'Offline shell unavailable';
+      console.warn('Service worker registration failed', error);
+    });
+  });
+}
+</script>
 <script type="module">
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
 env.allowLocalModels = false;

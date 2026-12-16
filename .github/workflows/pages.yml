@@ -25,6 +25,8 @@ jobs:
       - name: Validate site
         run: test -s index.html && test -s README.md
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

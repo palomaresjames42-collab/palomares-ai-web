@@ -1,30 +1,26 @@
-# Palomares AI — Browser Edition
+# Palomares AI — Public Browser Preview
 
-A static browser-based AI assistant prototype. It runs an open-weight language model on the visitor's device through Transformers.js. It requires no paid inference API and no API key.
+This repository contains only the public browser interface for Palomares AI. It does not contain private CNFT/CAG research, proprietary generator designs, private operating-system code, credentials, or server-side agent infrastructure.
 
 ## Try it
-
-After GitHub Pages is enabled for this repository, open the published site over HTTPS and select **Load my AI brain**. The browser downloads the model on first use; later visits may benefit from the browser cache.
+After GitHub Pages is enabled for this repository, open the published site over HTTPS and select **Load my AI brain**. The browser downloads the open-weight model on first use and may cache it for later sessions.
 
 ## Model and runtime
-
 - Model: `onnx-community/Qwen2.5-0.5B-Instruct`
 - Runtime: Transformers.js 3.7.2
 - WebGPU with q4 quantization is preferred; WebAssembly q8 is the fallback.
-- The model and runtime are downloaded from Hugging Face and jsDelivr. The first download can be large.
+- Model/runtime files are downloaded from Hugging Face and jsDelivr. Initial download can be substantial.
 
 ## Privacy and limitations
-
-- Prompts and chat history are held in page memory and are not sent to an inference API by this app.
-- This is a browser prototype, not an always-on cloud agent. It has no built-in web search, GitHub write access, server-side memory, or background execution.
+- Prompts and chat history are held in page memory; the app does not send them to an inference API.
+- This is a browser prototype, not a custom-trained model, always-on agent, or server.
+- It has no built-in web search, GitHub write access, server-side memory, or background execution.
 - Do not enter passwords, access tokens, or other secrets.
 - Small open models can make mistakes. Verify important output.
 - Device memory, browser support, and download speed affect performance.
 
-## Safety
+## Intellectual property notice
+Copyright (c) 2026 James Phillip Palomares. All rights reserved. No license is granted by this repository at this time. Third-party dependencies and model weights remain subject to their own licenses and terms.
 
-The assistant is instructed to distinguish evidence from hypotheses, avoid claiming actions it did not perform, and require human approval for consequential changes. This prototype cannot make changes to external accounts.
-
-## License
-
-No license is granted by this repository at this time. All rights remain with their respective owners.
+## Private project boundary
+Private CNFT/CAG research, unpublished white papers, proprietary generator implementation, and private operating-system code remain in their separate private repositories. Do not add confidential material or credentials here.

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07111d">
+  <meta name="description" content="Palomares AI — a private, browser-based AI workspace powered by an open model running on your device.">
+  <title>Palomares AI · Private Browser Intelligence</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07111d;--panel:#0d1b2a;--panel2:#102337;--line:#20384c;--text:#e8f2fb;--muted:#91a9bd;--cyan:#55d6e8;--blue:#5896ff;--danger:#ff8d8d}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#12304a 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    .shell{max-width:1100px;margin:auto;padding:24px 18px 40px}.top{display:flex;align-items:center;gap:14px;margin-bottom:20px}.mark{width:46px;height:46px;border:1px solid #2c6277;border-radius:14px;display:grid;place-items:center;color:var(--cyan);font-size:23px;background:#0b2637}.brand{font-weight:800;letter-spacing:.12em}.sub{color:var(--muted);font-size:12px}.pill{margin-left:auto;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--muted);font-size:12px}
+    .layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px}.panel{background:linear-gradient(180deg,#0e2030,#0a1724);border:1px solid var(--line);border-radius:18px;overflow:hidden}.side{padding:18px}.main{min-height:70vh;display:flex;flex-direction:column}.section{font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:700;margin:4px 0 12px}.status{padding:12px;border-radius:12px;background:#0a1a28;border:1px solid var(--line);margin-bottom:16px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e6b45a;margin-right:8px}.dot.ready{background:#54d69a}.small{font-size:12px;color:var(--muted)}button,textarea{font:inherit}button{border:1px solid #2a526a;background:#102b40;color:var(--text);padding:10px 13px;border-radius:10px;cursor:pointer}button:hover{border-color:var(--cyan);background:#15364b}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:linear-gradient(100deg,#17617a,#245d9b);border-color:#3b9ab1;font-weight:700}.wide{width:100%}.actions{display:grid;gap:8px}.meter{height:5px;background:#152c3e;border-radius:9px;overflow:hidden;margin-top:9px}.meter span{display:block;height:100%;width:0;background:var(--cyan);transition:width .2s}.chathead{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.chathead strong{font-size:14px}.chathead .small{margin-left:auto}.messages{padding:20px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:330px;max-height:60vh;overflow:auto}.msg{max-width:88%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:#12344a;border-color:#285a73}.msg.assistant{align-self:flex-start;background:#0c1b29}.msg.system{align-self:center;max-width:100%;font-size:12px;color:var(--muted);background:#0a1722}.composer{padding:14px;border-top:1px solid var(--line);display:flex;gap:9px}.composer textarea{resize:vertical;min-height:48px;max-height:140px;flex:1;background:#081521;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}.composer textarea:focus{border-color:var(--cyan)}.foot{padding:0 16px 14px;color:var(--muted);font-size:11px}.note{padding:12px;border-left:2px solid var(--cyan);background:#0b1c29;color:var(--muted);font-size:12px;margin-top:18px}.hidden{display:none}.modelname{color:var(--cyan);font-weight:700}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.toolbar button{font-size:12px;padding:8px 10px}.progress-text{margin-top:8px;min-height:18px;color:var(--muted);font-size:11px}
+    @media(max-width:760px){.layout{grid-template-columns:1fr}.side{order:2}.main{min-height:62vh}.messages{max-height:52vh}.pill{display:none}.shell{padding:15px 11px 26px}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="mark">✳</div>
+    <div><div class="brand">PALOMARES AI</div><div class="sub">OPEN MODEL · ON-DEVICE INFERENCE · HUMAN-CONTROLLED</div></div>
+    <div class="pill">BROWSER EDITION · PREVIEW</div>
+  </header>
+  <div class="layout">
+    <aside class="panel side">
+      <div class="section">LOCAL AI ENGINE</div>
+      <div class="status"><span id="dot" class="dot"></span><strong id="state">Model not loaded</strong><div class="small" id="engineDetail">Your browser will download the open model when you start it.</div><div class="meter"><span id="meter"></span></div><div class="progress-text" id="progress">No model is running yet.</div></div>
+      <button class="primary wide" id="loadBtn">Load my AI brain</button>
+      <div class="toolbar"><button id="stopBtn" disabled>Stop generation</button><button id="exportBtn">Export chat</button><button id="clearBtn">Clear memory</button></div>
+      <div class="note"><strong>Privacy:</strong> prompts and chat history stay in this browser tab/device. The model files are downloaded from Hugging Face on first use and cached by your browser. No AI API key is used.</div>
+      <div class="note"><strong>Hardware:</strong> WebGPU is preferred. If unavailable, the app tries a slower WebAssembly path. First model download can be large and may take several minutes.</div>
+      <div class="note"><strong>Current limits:</strong> this is a browser assistant prototype, not an always-on cloud agent. It cannot independently edit GitHub, browse the web, or run background jobs. Code changes remain review-and-approve actions.</div>
+      <div class="small" style="margin-top:16px">MODEL <span class="modelname">Qwen2.5 0.5B Instruct</span><br>Open-weight model · Transformers.js</div>
+    </aside>
+    <main class="panel main">
+      <div class="chathead"><span style="color:var(--cyan)">●</span><strong>Palomares AI / browser workspace</strong><span class="small" id="deviceLabel">Checking hardware…</span></div>
+      <div class="messages" id="messages" aria-live="polite">
+        <div class="msg system">Welcome. Load your local AI brain to begin. The first run downloads the model; later runs may use the browser cache.</div>
+        <div class="msg assistant">I'm Palomares AI. I run in your browser using an open model, without a paid AI API. I can help plan, reason, draft, and work with information you provide. I will not claim to have changed GitHub or accessed external accounts unless a connected, approved tool actually does so.</div>
+      </div>
+      <form class="composer" id="chatForm"><textarea id="prompt" placeholder="Message Palomares AI…" aria-label="Message Palomares AI" disabled></textarea><button class="primary" id="sendBtn" type="submit" disabled>Send</button></form>
+      <div class="foot">Local chat memory is held in this page session only. Export anything you want to keep. Avoid entering passwords, API keys, or other secrets.</div>
+    </main>
+  </div>
+</div>
+<script type="module">
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
+env.allowLocalModels = false;
+env.useBrowserCache = true;
+const MODEL = 'onnx-community/Qwen2.5-0.5B-Instruct';
+const $ = id => document.getElementById(id);
+let generator = null, busy = false, stopRequested = false;
+const history = [{role:'system',content:'You are Palomares AI, a helpful personal AI assistant. Be honest about your capabilities. You run locally in a browser and have no built-in web access, external account access, or ability to change GitHub. Never claim to have performed actions you did not perform. Distinguish verified facts from hypotheses; never claim evidence that is not available. Protect private information. For consequential code or account changes, prepare proposals and require human approval.'}];
+function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;$('messages').appendChild(el);$('messages').scrollTop=$('messages').scrollHeight;return el;}
+function setState(label,detail,ready=false){$('state').textContent=label;$('engineDetail').textContent=detail;$('dot').className=ready?'dot ready':'dot';}
+function setProgress(text,pct){$('progress').textContent=text;if(Number.isFinite(pct))$('meter').style.width=Math.max(0,Math.min(100,pct))+'%';}
+function setBusy(v){busy=v;$('sendBtn').disabled=v||!generator;$('loadBtn').disabled=v;$('stopBtn').disabled=!v;$('prompt').disabled=!generator||v;}
+$('deviceLabel').textContent = navigator.gpu ? 'WebGPU available' : 'WebAssembly fallback';
+$('loadBtn').addEventListener('click',async()=>{
+ if(generator||busy)return;setBusy(true);setState('Loading model','Downloading and initializing the open model…');setProgress('Preparing model download…',2);
+ try{
+  const device=navigator.gpu?'webgpu':'wasm';
+  generator=await pipeline('text-generation',MODEL,{device,dtype:device==='webgpu'?'q4':'q8',progress_callback:p=>{
+   if(p.status==='progress'&&typeof p.progress==='number')setProgress((p.file||'Model file')+' · '+Math.round(p.progress)+'%',p.progress);
+   else if(p.status==='downloading')setProgress('Downloading '+(p.file||'model files')+'…');
+   else if(p.status==='ready')setProgress('Model ready.',100);
+  }});
+  setState('AI ready',device==='webgpu'?'Running on WebGPU.':'Running on WebAssembly; generation may be slower.',true);setProgress('Model loaded. Your prompts stay in this browser.',100);$('prompt').disabled=false;$('sendBtn').disabled=false;$('prompt').focus();addMessage('system','Local model loaded successfully. No paid AI API is connected.');
+ }catch(e){generator=null;setState('Model load failed','Check your connection, browser support, and available memory.');setProgress(String(e?.message||e));addMessage('system','Could not load the model: '+(e?.message||e));}
+ finally{setBusy(false);}
+});
+$('stopBtn').addEventListener('click',()=>{stopRequested=true;});
+$('chatForm').addEventListener('submit',async e=>{
+ e.preventDefault();const prompt=$('prompt').value.trim();if(!prompt||!generator||busy)return;
+ $('prompt').value='';addMessage('user',prompt);history.push({role:'user',content:prompt});setBusy(true);stopRequested=false;
+ const placeholder=addMessage('assistant','Thinking…');
+ try{
+  const recent=[history[0],...history.slice(-10)];
+  const result=await generator(recent,{max_new_tokens:256, do_sample:true, temperature:0.7, top_p:0.9, repetition_penalty:1.08, return_full_text:false, callback_function:()=>{if(stopRequested)throw new Error('Generation stopped by user.');}});
+  const generated=result?.[0]?.generated_text;
+  let answer=typeof generated==='string'?generated:(Array.isArray(generated)?generated.at(-1)?.content:'');
+  if(!answer)answer='I could not produce a response. Please try a shorter prompt.';
+  placeholder.textContent=answer.trim();history.push({role:'assistant',content:answer.trim()});
+ }catch(e){placeholder.textContent='Generation stopped or failed: '+(e?.message||e);if(history.at(-1)?.role==='user')history.pop();}
+ finally{setBusy(false);$('prompt').focus();}
+});
+$('clearBtn').addEventListener('click',()=>{history.splice(1);$('messages').replaceChildren();addMessage('system','This session’s chat memory has been cleared.');});
+$('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'Palomares AI',model:MODEL,exportedAt:new Date().toISOString(),messages:history.slice(1)},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='palomares-ai-chat.json';a.click();URL.revokeObjectURL(url);});
+</script>
+</body>
+</html>

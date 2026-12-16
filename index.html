@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#07111d">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <meta name="description" content="Palomares AI browser preview — local inference with an open model.">
   <title>Palomares AI · Public Browser Preview</title>
   <style>
@@ -19,7 +21,7 @@
   <header class="top">
     <div class="mark">✳</div>
     <div><div class="brand">PALOMARES AI</div><div class="sub">OPEN MODEL · ON-DEVICE INFERENCE · HUMAN-CONTROLLED</div></div>
-    <div class="pill">BROWSER EDITION · PREVIEW</div>
+    <div class="pill">BROWSER EDITION · OFFLINE SHELL</div>
   </header>
   <div class="layout">
     <aside class="panel side">
@@ -27,19 +29,20 @@
       <div class="status"><span id="dot" class="dot"></span><strong id="state">Model not loaded</strong><div class="small" id="engineDetail">Your browser will download the open model when you start it.</div><div class="meter"><span id="meter"></span></div><div class="progress-text" id="progress">No model is running yet.</div></div>
       <button class="primary wide" id="loadBtn">Load my AI brain</button>
       <div class="toolbar"><button id="stopBtn" disabled>Stop generation</button><button id="exportBtn">Export chat</button><button id="clearBtn">Clear memory</button></div>
-      <div class="note"><strong>Privacy:</strong> prompts and chat history stay in this browser tab/device. The model files are downloaded from Hugging Face on first use and cached by your browser. No AI API key is used.</div>
+      <div class="note"><strong>Privacy:</strong> chat history is saved in this browser's local storage on this device. Use Clear memory to erase it. Model files are downloaded from Hugging Face and may be retained in the browser cache. No AI API key is used.</div>
+      <div class="note"><strong>Offline:</strong> the app shell is cached for offline opening after your first visit. The first model download and uncached runtime files still require internet. Offline inference works only if the browser already has every required model/runtime file cached.</div>
       <div class="note"><strong>Hardware:</strong> WebGPU is preferred. If unavailable, the app tries a slower WebAssembly path. First model download can be large and may take several minutes.</div>
       <div class="note"><strong>Current limits:</strong> this is a browser assistant prototype, not an always-on cloud agent. It cannot independently edit GitHub, browse the web, or run background jobs. Code changes remain review-and-approve actions.</div>
       <div class="small" style="margin-top:16px">MODEL <span class="modelname">Qwen2.5 0.5B Instruct</span><br>Open-weight model · Transformers.js</div>
     </aside>
     <main class="panel main">
-      <div class="chathead"><span style="color:var(--cyan)">●</span><strong>Palomares AI / browser workspace</strong><span class="small" id="deviceLabel">Checking hardware…</span></div>
+      <div class="chathead"><span style="color:var(--cyan)">●</span><strong>Palomares AI / browser workspace</strong><span class="small" id="deviceLabel">Checking hardware…</span><span class="small" id="networkLabel">Checking network…</span></div>
       <div class="messages" id="messages" aria-live="polite">
         <div class="msg system">Welcome. Load your local AI brain to begin. The first run downloads the model; later runs may use the browser cache.</div>
         <div class="msg assistant">I'm Palomares AI. I run in your browser using an open model, without a paid AI API. I can help plan, reason, draft, and work with information you provide. I will not claim to have changed GitHub or accessed external accounts unless a connected, approved tool actually does so.</div>
       </div>
       <form class="composer" id="chatForm"><textarea id="prompt" placeholder="Message Palomares AI…" aria-label="Message Palomares AI" disabled></textarea><button class="primary" id="sendBtn" type="submit" disabled>Send</button></form>
-      <div class="foot">Local chat memory is held in this page session only. Export anything you want to keep. Avoid entering passwords, API keys, or other secrets.</div>
+      <div class="foot">Chat history persists in this browser profile on this device until cleared. It is not synced to other devices. Export anything you want to keep elsewhere. Avoid entering passwords, API keys, or other secrets.</div>
     </main>
   </div>
 </div>
@@ -50,12 +53,38 @@ env.useBrowserCache = true;
 const MODEL = 'onnx-community/Qwen2.5-0.5B-Instruct';
 const $ = id => document.getElementById(id);
 let generator = null, busy = false, stopRequested = false;
-const history = [{role:'system',content:'You are Palomares AI, a helpful personal AI assistant. Be honest about your capabilities. You run locally in a browser and have no built-in web access, external account access, or ability to change GitHub. Never claim to have performed actions you did not perform. Distinguish verified facts from hypotheses; never claim evidence that is not available. Protect private information. For consequential code or account changes, prepare proposals and require human approval.'}];
+const systemMessage = {role:'system',content:'You are Palomares AI, a helpful personal AI assistant. Be honest about your capabilities. You run locally in a browser and have no built-in web access, external account access, or ability to change GitHub. Never claim to have performed actions you did not perform. Distinguish verified facts from hypotheses; never claim evidence that is not available. Protect private information. For consequential code or account changes, prepare proposals and require human approval.'};
+function restoreHistory() {
+ try {
+  const raw = localStorage.getItem('palomares-ai-history-v1');
+  if (!raw) return [];
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(item => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string').slice(-40).map(item => ({role:item.role,content:item.content.slice(0,12000)}));
+ } catch { return []; }
+}
+const history = [systemMessage, ...restoreHistory()];
+function persistHistory() {
+ try { localStorage.setItem('palomares-ai-history-v1', JSON.stringify(history.slice(1).slice(-40).map(item => ({role:item.role,content:item.content.slice(0,12000)})))); }
+ catch { addMessage('system','Local memory could not be saved. Export your chat before closing this page.'); }
+}
+
 function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;$('messages').appendChild(el);$('messages').scrollTop=$('messages').scrollHeight;return el;}
 function setState(label,detail,ready=false){$('state').textContent=label;$('engineDetail').textContent=detail;$('dot').className=ready?'dot ready':'dot';}
 function setProgress(text,pct){$('progress').textContent=text;if(Number.isFinite(pct))$('meter').style.width=Math.max(0,Math.min(100,pct))+'%';}
 function setBusy(v){busy=v;$('sendBtn').disabled=v||!generator;$('loadBtn').disabled=v;$('stopBtn').disabled=!v;$('prompt').disabled=!generator||v;}
 $('deviceLabel').textContent = navigator.gpu ? 'WebGPU available' : 'WebAssembly fallback';
+function updateNetworkLabel() {
+ $('networkLabel').textContent = navigator.onLine ? 'Internet available' : 'Offline · cached model/runtime required';
+}
+updateNetworkLabel();
+window.addEventListener('online', updateNetworkLabel);
+window.addEventListener('offline', updateNetworkLabel);
+if (history.length > 1) {
+ $('messages').replaceChildren();
+ for (const item of history.slice(1)) addMessage(item.role, item.content);
+ addMessage('system','Restored saved chat from this browser profile.');
+}
 $('loadBtn').addEventListener('click',async()=>{
  if(generator||busy)return;setBusy(true);setState('Loading model','Downloading and initializing the open model…');setProgress('Preparing model download…',2);
  try{
@@ -80,11 +109,11 @@ $('chatForm').addEventListener('submit',async e=>{
   const generated=result?.[0]?.generated_text;
   let answer=typeof generated==='string'?generated:(Array.isArray(generated)?generated.at(-1)?.content:'');
   if(!answer)answer='I could not produce a response. Please try a shorter prompt.';
-  placeholder.textContent=answer.trim();history.push({role:'assistant',content:answer.trim()});
+  placeholder.textContent=answer.trim();history.push({role:'assistant',content:answer.trim()});persistHistory();
  }catch(e){placeholder.textContent='Generation stopped or failed: '+(e?.message||e);if(history.at(-1)?.role==='user')history.pop();}
  finally{setBusy(false);$('prompt').focus();}
 });
-$('clearBtn').addEventListener('click',()=>{history.splice(1);$('messages').replaceChildren();addMessage('system','This session’s chat memory has been cleared.');});
+$('clearBtn').addEventListener('click',()=>{history.splice(1);try{localStorage.removeItem('palomares-ai-history-v1');}catch{}$('messages').replaceChildren();addMessage('system','Saved chat memory on this device has been cleared.');});
 $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'Palomares AI',model:MODEL,exportedAt:new Date().toISOString(),messages:history.slice(1)},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='palomares-ai-chat.json';a.click();URL.revokeObjectURL(url);});
 </script>
 </body>
